@@ -27,7 +27,7 @@
 .admin-topbar-actions>span{font-size:12px;color:var(--admin-muted)}
 #admin-main{padding:18px;max-width:1600px;margin:auto;min-height:calc(100vh - 134px)}
 #admin-main:focus{outline:none}
-.admin-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--admin-line);padding:16px 18px;font-size:12px;color:var(--admin-muted)}
+.admin-footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;border-top:1px solid var(--admin-line);padding:16px 18px;font-size:12px;color:var(--admin-muted)}
 .admin-skip{position:fixed;top:-60px;left:16px;background:var(--admin-ink);color:#fff;padding:12px;z-index:100}
 .admin-skip:focus{top:10px}
 .admin-body .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 15px;border:1px solid var(--admin-line);border-radius:6px;background:#fff;color:var(--admin-ink);font-family:inherit;font-size:14px;font-weight:600;line-height:1.5;text-decoration:none;cursor:pointer}
