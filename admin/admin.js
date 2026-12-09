@@ -294,7 +294,8 @@ function reviewStageLabel(stage,status){
  if(stage==='client')return '3단계 · 클라이언트 확인';
  return '1단계 · AI 심사';
 }
-function membersPage(){const items=state.data.members,rows=items=>items.map(u=>rowData([`<strong>${esc(u.name)}</strong><small>${esc(u.email)}</small>`,u.role==='admin'?'관리자':'참여자',badge(u.status),u.videoCount+'건',walletPoints(u),date(u.createdAt),button('상세·관리','member',u.id)],[u.name,u.role,u.status,u.videoCount,u.wallet?.available,u.createdAt,''])),search=searchable(items,rows,{placeholder:'이름 또는 이메일 검색',statuses:['active','suspended']});tableView('회원 관리','회원의 활동과 보유 포인트를 확인합니다.',['회원','권한','상태','영상','보유 포인트','가입일','관리'],rows(items),{actions:exportButton('members'),filters:search.filters});search.bind();}
+const isDeletedMember=u=>u.status==='deleted'||/@deleted\.invalid$/i.test(String(u.email||''));
+function membersPage(){const items=state.data.members.filter(u=>!isDeletedMember(u)),rows=items=>items.map(u=>rowData([`<strong>${esc(u.name)}</strong><small>${esc(u.email)}</small>`,u.role==='admin'?'관리자':'참여자',badge(u.status),u.videoCount+'건',walletPoints(u),date(u.createdAt),button('상세·관리','member',u.id)],[u.name,u.role,u.status,u.videoCount,u.wallet?.available,u.createdAt,''])),search=searchable(items,rows,{placeholder:'이름 또는 이메일 검색',statuses:['active','suspended']});tableView('회원 관리','회원의 활동과 보유 포인트를 확인합니다.',['회원','권한','상태','영상','보유 포인트','가입일','관리'],rows(items),{actions:exportButton('members'),filters:search.filters});search.bind();}
 function videoListPath(){
  const query=new URLSearchParams({status:state.filters.status,q:state.filters.query.trim(),limit:'50'});
  if(state.filters.stage)query.set('stage',state.filters.stage);
