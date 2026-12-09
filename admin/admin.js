@@ -136,7 +136,7 @@ function openAdminAccount(){
  };
 }
 document.querySelector('#admin-account').onclick=openAdminAccount;
-function navigation(){const key=route(),title=pages.find(p=>p[0]===key)[1];document.title=`${title} · 60BASE 관리자`;document.querySelector('#admin-breadcrumb').textContent=title;document.querySelectorAll('[data-admin-nav]').forEach(a=>{if(a.dataset.adminNav===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+function navigation(){const key=route(),title=pages.find(p=>p[0]===key)[1];document.title='EGO Admin';document.querySelector('#admin-breadcrumb').textContent=title;document.querySelectorAll('[data-admin-nav]').forEach(a=>{if(a.dataset.adminNav===key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 function gate(){navigation();document.querySelector('#admin-account').textContent=session.user?session.user.name:'관리자 로그인';document.querySelector('#admin-account').disabled=!session.online;document.querySelector('#admin-connection').textContent=session.online?'서버 연결됨':'서버 미연결';if(session.online&&session.user?.role==='admin'&&!session.user.forcePassword)return false;
  const title=!session.online?'관리자 서버 연결이 필요합니다.':!session.user?'60BASE 운영 관리':session.user.forcePassword?'비밀번호를 먼저 변경해주세요.':'관리자 계정으로 로그인해주세요.';
  const google=session.online&&!session.user&&session.authProvider==='google';
