@@ -326,6 +326,7 @@
 .admin-stage-chip[data-kit-status=overdue]::before{background:#a13435}
 .admin-stage-chip[data-kit-status=preparing]::before{background:#5f7fd9}
 .admin-stage-chip[data-kit-status=shipped]::before{background:#3d9a63}
+.admin-stage-chip[data-kit-status=delivered]::before{background:#1c6b4a}
 .admin-kit-value{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .admin-kit-value>span{min-width:0;overflow-wrap:anywhere}
 .admin-body .admin-kit-value .button{flex:none;padding:6px 12px;font-size:13px}

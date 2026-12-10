@@ -108,7 +108,7 @@ try {
   const kpis = await page.locator('.online-kpi').evaluateAll(cards => cards.map(card => [card.querySelector('span').textContent, card.querySelector('strong').textContent]));
   assert.deepEqual(kpis, [['오늘 신청', '3 / 10'], ['배송 정보 입력 대기', '2'], ['발송 대기', '2'], ['발송 완료', '2']]);
   assert.match(await page.locator('.online-kpi').nth(1).textContent(), /기한 지남 1건/);
-  assert.equal(await pressed(), 'all'); assert.deepEqual(await tabCounts(), ['7', '2', '2', '2', '1']);
+  assert.equal(await pressed(), 'all'); assert.deepEqual(await tabCounts(), ['7', '2', '2', '2', '0', '1']);
   assert.equal((await ids()).length, 7);
   assert.match(await page.locator('.admin-data-legend').textContent(), /목록 조회는 10분에 한 번, CSV 내려받기는 매번 변경 기록에 남습니다\. 배송 정보와 운영 메모는 발송·취소 90일 뒤 삭제됩니다\./);
   assert.deepEqual(await page.locator('thead th').evaluateAll(cells => cells.map(cell => cell.dataset.adminHeaderLabel)), ['신청 일시', '회원', '받는 분 · 연락처', '주소', '상태', '처리']);
@@ -163,7 +163,7 @@ try {
   await d.locator('[data-kit-ship] button[type=submit]').click(); await closed();
   assert.deepEqual([delivery('ship').status, delivery('ship').carrier, delivery('ship').trackingNumber, delivery('ship').adminNote], ['shipped', 'CJ대한통운', '1234-5678-9012', '11/17 오전 편의점 접수']);
   assert.match(await page.locator('[data-kit-notice]').textContent(), /발송 완료로 저장/);
-  assert.deepEqual(await tabCounts(), ['7', '2', '1', '3', '1']);
+  assert.deepEqual(await tabCounts(), ['7', '2', '1', '3', '0', '1']);
   checks.push('발송 대기 → 발송 처리 with copy buttons, validation and operator note.');
 
   d = await openClaim('conflict');
@@ -214,6 +214,59 @@ try {
   assert.equal(await d.locator('.admin-detail-grid .admin-muted-text', { hasText: '삭제됨' }).count(), 4); assert.equal(await d.locator('[data-kit-copy]').count(), 0); assert.equal(await d.locator('[data-kit-ship]').count(), 0, 'nothing left to correct once erased');
   await d.locator('[data-close]').click();
   checks.push('발송 완료 → carrier/tracking correction keeps the first shipping time; erased details show 삭제됨.');
+
+  // 배송 완료: the operator opens the carrier's tracking page, then confirms arrival in two steps. The claim keeps the
+  // server status 'shipped' and moves to its own tab; the participant is told once.
+  const track = link => link.evaluate(a => [a.href, a.target, a.rel]);
+  const lotte = ['https://www.lotteglogis.com/home/reservation/tracking/linkView?InvNo=LT987654321', '_blank', 'noopener noreferrer'];
+  const rowOf = key => page.locator('tbody tr').filter({ has: page.locator(`[data-id="${claimId(key)}"]`) });
+  assert.deepEqual(await tabCounts(), ['7', '2', '0', '3', '0', '2']);
+  assert.equal(await rowOf('shipped').locator('[data-admin-action=kit]').textContent(), '배송 확인');
+  assert.deepEqual(await track(rowOf('shipped').locator('a[data-kit-track]')), lotte);
+  assert.deepEqual(await track(rowOf('ship').locator('a[data-kit-track]')), ['https://trace.cjlogistics.com/next/tracking.html?wblNo=123456789012', '_blank', 'noopener noreferrer'], 'hyphens are dropped from the tracking number');
+  d = await openClaim('shipped');
+  assert.deepEqual(await track(d.locator('[data-kit-deliver] a[data-kit-track]')), lotte);
+  assert.match(await d.locator('[data-kit-deliver] a[data-kit-track]').textContent(), /^배송현황 확인/);
+  await d.locator('textarea[name=adminNote]').fill('조회 결과 배달 완료');
+  await d.locator('[data-kit-deliver-submit]').click(); await d.locator('[data-kit-deliver-confirm]').waitFor();
+  assert.equal(await d.locator('[data-kit-deliver-submit]').textContent(), '배송 완료 확정 · 참여자에게 알림'); assert.equal(delivery('shipped').deliveredAt, null, 'the first step does not confirm');
+  await page.screenshot({ path: path.join(output, 'kit-deliver-confirm.png') });
+  await d.locator('[data-kit-deliver-back]').click(); assert.equal(await d.locator('[data-kit-deliver-confirm]').isHidden(), true);
+  await d.locator('[data-kit-deliver-submit]').click(); await d.locator('[data-kit-deliver-confirm]').waitFor();
+  await d.locator('[data-kit-deliver-submit]').click(); await closed();
+  assert.deepEqual([delivery('shipped').status, delivery('shipped').deliveredAt != null, delivery('shipped').adminNote], ['shipped', true, '조회 결과 배달 완료']);
+  assert.match(await page.locator('[data-kit-notice]').textContent(), /배송 완료로 저장하고 참여자에게 알렸습니다/);
+  await service.flushNotifications();
+  assert.deepEqual(service.store.all("SELECT title FROM notifications WHERE userId='kit-shipped' AND eventKey LIKE '%:delivered'").map(row => row.title), ['촬영 키트가 도착했어요']);
+  assert.deepEqual(await tabCounts(), ['7', '2', '0', '2', '1', '2']);
+  assert.deepEqual(await ids(), sorted(['purged', 'ship']), 'an arrived claim leaves the 발송 완료 tab');
+  assert.match(await page.locator('.online-kpi').nth(3).textContent(), /발송 완료\s*3[\s\S]*그중 배송 완료 1건/);
+  await choose('delivered'); assert.equal(new URL(page.url()).hash, '#kit?status=delivered'); assert.deepEqual(await ids(), sorted(['shipped']));
+  assert.equal(await rowOf('shipped').locator('.admin-stage-chip').textContent(), '배송 완료'); assert.equal(await rowOf('shipped').locator('.admin-stage-chip').getAttribute('data-kit-status'), 'delivered');
+  assert.equal(await rowOf('shipped').locator('[data-admin-action=kit]').textContent(), '보기');
+  await page.screenshot({ path: path.join(output, 'kit-delivered-tab.png'), fullPage: true });
+  d = await openClaim('shipped');
+  assert.match(await d.locator('h2').textContent(), /배송 완료 · 정하린/); assert.equal(await d.locator('[data-kit-deliver]').count(), 0, 'arrival is confirmed once');
+  assert.match(await d.locator('.admin-detail-grid').textContent(), /배송 완료[\s\S]*배송현황 확인/);
+  assert.match(await d.locator('#admin-kit-tracking-help').textContent(), /송장번호를 바꾸면 배송 완료 확인이 풀려 다시 확인해야 합니다/);
+  await d.locator('[data-close]').click();
+  await page.reload(); await settled(); assert.equal(await pressed(), 'delivered'); assert.deepEqual(await ids(), sorted(['shipped']));
+  // '기타' has no carrier page: no link, and the dialog says to look it up by hand.
+  await adminPatch('ship', { action: 'ship', carrier: '기타', trackingNumber: 'ETC-12345678' });
+  await choose('shipped'); await page.locator('[data-refresh]').click(); await settled();
+  // A confirmation made on stale data is refused with the server's 409 and nothing is stored.
+  d = await openClaim('purged');
+  await adminPatch('purged', { action: 'note', adminNote: '다른 운영자 메모' });
+  await d.locator('[data-kit-deliver-submit]').click(); await d.locator('[data-kit-deliver-confirm]').waitFor(); await d.locator('[data-kit-deliver-submit]').click();
+  await d.locator('[data-kit-deliver] [role=status]').filter({ hasText: '다른 변경이 있어요' }).waitFor();
+  assert.equal(delivery('purged').deliveredAt, null); assert.equal(await d.locator('[data-kit-deliver-back]').isDisabled(), false);
+  await d.locator('[data-close]').click(); await page.locator('[data-refresh]').click(); await settled();
+  assert.equal(await rowOf('ship').locator('a[data-kit-track]').count(), 0); assert.match(await rowOf('ship').textContent(), /기타 ETC-12345678/);
+  d = await openClaim('ship');
+  assert.equal(await d.locator('a[data-kit-track]').count(), 0); assert.match(await d.locator('[data-kit-deliver]').textContent(), /기타는 조회 화면 연결이 없습니다/);
+  await page.screenshot({ path: path.join(output, 'kit-deliver-dialog.png') });
+  await d.locator('[data-close]').click();
+  checks.push('발송 완료 → 배송현황 확인 link per carrier, two-step 배송 완료 확인, own tab, one arrival notice.');
 
   await choose('canceled'); d = await openClaim('canceled');
   assert.equal(await d.locator('[data-kit-ship], [data-kit-remind], [data-kit-cancel-open]').count(), 0);
