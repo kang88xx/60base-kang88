@@ -15,6 +15,8 @@ const HF_ORG = 'https://huggingface.co/60base';
 const HF_SAMPLES = 'https://huggingface.co/datasets/60base/korea-household-egocentric-samples';
 const APP_STORE = 'https://apps.apple.com/kr/app/id6813374012';
 const EMAIL = 'hello@60base.ai';
+// Site-ownership codes issued by search consoles (public values). Removing one ends that console's verification.
+const VERIFICATION = { 'naver-site-verification': '1d0466e711b25efc2a80ece002dcd3e6e8eec651' };
 
 export const META = {
   en: {
@@ -98,6 +100,7 @@ export function headTags(language, copy) {
     `<title>${escapeText(meta.title)}</title>`,
     `<meta name="description" content="${escapeAttribute(meta.description)}">`,
     '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">',
+    ...Object.entries(VERIFICATION).map(([name, content]) => `<meta name="${name}" content="${escapeAttribute(content)}">`),
     `<link rel="canonical" href="${url}">`,
     ...LANGUAGES.map(code => `<link rel="alternate" hreflang="${code}" href="${pageUrl(code)}">`),
     `<link rel="alternate" hreflang="x-default" href="${pageUrl('en')}">`,
