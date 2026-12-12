@@ -4,7 +4,7 @@ Company website and Physical AI Studio at [60base.ai](https://60base.ai/).
 
 ## Web surfaces
 
-- Company: `/` (English by default; `?lang=ko` for Korean)
+- Company: `/` (English) and `/ko/` (Korean; the older `/?lang=ko` still works and names `/ko/` as its canonical address)
 - Contributor Studio: `/studio/`
 - Installable web app: `/app/`
 - Administrator console: `/admin/`
