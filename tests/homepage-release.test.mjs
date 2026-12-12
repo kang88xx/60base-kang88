@@ -71,6 +71,7 @@ test('each language is readable without scripts and describes itself to search a
     }
     assert.ok(html.includes(`<meta property="og:url" content="${canonical[language]}">`));
     assert.match(html, /<meta name="robots" content="index, follow/);
+    assert.match(html.slice(0, html.indexOf('</head>')), /<meta name="naver-site-verification" content="[0-9a-f]{40}">/);
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
     const types = graph.map(node => node['@type']);
     for (const type of ['Organization', 'WebSite', 'WebPage', 'Service', 'Dataset', 'FAQPage']) assert.ok(types.includes(type), `${language} structured data lacks ${type}`);
