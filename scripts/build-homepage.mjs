@@ -49,7 +49,7 @@ export async function buildHomepage(output) {
       await writeFile(path.join(output, 'ko/index.html'), html);
     }
   }
-  const files = { ...siteFiles(new Date().toISOString().slice(0, 10)), [`${indexNowKey}.txt`]: indexNowKey };
+  const files = { ...siteFiles(), [`${indexNowKey}.txt`]: indexNowKey };
   for (const [name, content] of Object.entries(files)) await writeFile(path.join(output, name), content);
   console.log(`Built renewed homepage in /homepage/ with prerendered EN (/) and KO (/ko/) pages, ${Object.keys(files).join(', ')}; existing routes remain intact.`);
 }

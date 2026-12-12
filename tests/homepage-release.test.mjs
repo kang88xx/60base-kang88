@@ -59,6 +59,13 @@ test('each language is readable without scripts and describes itself to search a
     assert.equal((body.match(/class="works-item catalog-card"/g) || []).length, 19, `${language} lists every public sample`);
     // The static copy is hidden only while scripts run; the app shows the page again when it mounts.
     assert.match(html, /<script>document\.documentElement\.classList\.add\('js-boot'\)<\/script>/);
+    assert.match(html, /<style>\.js-boot #root\{display:none\}<\/style>/);
+    assert.match(html, /<noscript><style>html \[data-reveal\]\{opacity:1;transform:none\}[^<]*<\/style><\/noscript>/);
+    // Nothing in the static copy may download footage before the app runs.
+    const heroVideo = body.match(/<video\b[^>]*>/)[0];
+    assert.match(heroVideo, /preload="none"/);
+    assert.doesNotMatch(heroVideo, /autoplay|poster/i);
+    assert.doesNotMatch(body.slice(body.indexOf('id="sample-catalog"')), /<img\b(?![^>]*loading="lazy")[^>]*\/assets\/media\//, 'catalog images in the static copy must be lazy');
     for (const [code, href] of [['en', canonical.en], ['ko', canonical.ko], ['x-default', canonical.en]]) {
       assert.ok(html.includes(`<link rel="alternate" hreflang="${code}" href="${href}">`), `${language} hreflang ${code}`);
     }
@@ -67,11 +74,18 @@ test('each language is readable without scripts and describes itself to search a
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
     const types = graph.map(node => node['@type']);
     for (const type of ['Organization', 'WebSite', 'WebPage', 'Service', 'Dataset', 'FAQPage']) assert.ok(types.includes(type), `${language} structured data lacks ${type}`);
+    assert.equal(graph.find(node => node['@type'] === 'Dataset')['@id'], 'https://60base.ai/#sample-dataset');
     const faq = graph.find(node => node['@type'] === 'FAQPage');
     assert.equal(faq.mainEntity.length, 6);
     for (const { name, acceptedAnswer } of faq.mainEntity) assert.ok(text(body).includes(name) && text(body).includes(acceptedAnswer.text), `${language} FAQ data must match the page`);
     assert.equal(graph.find(node => node['@type'] === 'WebPage').url, canonical[language]);
   }
+});
+
+test('the script that hides the static copy ships together with the code that shows the app', async () => {
+  const shell = await readFile(path.join(root, 'homepage/index.html'), 'utf8');
+  const entry = await readFile(path.join(root, 'homepage/src/main.jsx'), 'utf8');
+  assert.equal(/classList\.add\('js-boot'\)/.test(shell), /classList\.remove\("js-boot"\)/.test(entry), 'index.html hides #root with js-boot only if main.jsx removes it');
 });
 
 test('crawler files point at both languages and keep private paths out', async () => {
@@ -82,7 +96,7 @@ test('crawler files point at both languages and keep private paths out', async (
   assert.match(robots, /^Sitemap: https:\/\/60base\.ai\/sitemap\.xml$/m);
   const sitemap = await readFile(path.join(output, 'sitemap.xml'), 'utf8');
   assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]), [canonical.en, canonical.ko]);
-  assert.match(sitemap, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+  assert.doesNotMatch(sitemap, /<lastmod>/);
   const llms = await readFile(path.join(output, 'llms.txt'), 'utf8');
   assert.match(llms, /^# 60BASE\n\n> /);
   for (const phrase of ['egocentric (first-person) video', 'hello@60base.ai', canonical.en, canonical.ko, 'huggingface.co/datasets/60base/korea-household-egocentric-samples']) assert.ok(llms.includes(phrase), phrase);

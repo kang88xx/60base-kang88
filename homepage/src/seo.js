@@ -77,15 +77,9 @@ export function structuredData(language, copy) {
         serviceType: service.title, provider: organization, url: `${url}#services`,
       })),
       {
-        '@type': 'Dataset', '@id': `${url}#sample-dataset`, name: DATASET[language].name, description: DATASET[language].description,
+        '@type': 'Dataset', '@id': `${ORIGIN}/#sample-dataset`, name: DATASET[language].name, description: DATASET[language].description,
         url: HF_SAMPLES, sameAs: HF_SAMPLES, creator: organization, publisher: organization, inLanguage: LANGUAGES,
         keywords: TOPICS[language], isAccessibleForFree: true, license: `${HF_SAMPLES}/blob/main/LICENSE`,
-        distribution: [{ '@type': 'DataDownload', encodingFormat: 'video/mp4', contentUrl: `${HF_SAMPLES}/tree/main/videos` }],
-      },
-      {
-        '@type': 'MobileApplication', '@id': `${ORIGIN}/#ego-app`, name: 'EGO', alternateName: '에고 EGO', operatingSystem: 'iOS',
-        url: APP_STORE, publisher: organization,
-        description: t.studioCopy, offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
       },
       {
         '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: language, isPartOf: { '@id': `${url}#webpage` },
@@ -162,10 +156,11 @@ export function robotsTxt() {
   ].join('\n');
 }
 
-export function sitemapXml(lastModified) {
+// No <lastmod>: a build date would change on every release even when the page did not.
+export function sitemapXml() {
   const alternates = [...LANGUAGES.map(code => [code, pageUrl(code)]), ['x-default', pageUrl('en')]]
     .map(([code, href]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`).join('\n');
-  const entries = LANGUAGES.map(code => `  <url>\n    <loc>${pageUrl(code)}</loc>\n    <lastmod>${lastModified}</lastmod>\n${alternates}\n  </url>`).join('\n');
+  const entries = LANGUAGES.map(code => `  <url>\n    <loc>${pageUrl(code)}</loc>\n${alternates}\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries}\n</urlset>\n`;
 }
 

@@ -25,9 +25,10 @@
     <meta name="twitter:image" content="https://60base.ai/homepage/assets/brand/social-homepage.png" />
     <meta name="twitter:image:alt" content="60BASE — HUMAN ACTIONS. DATA FOR PHYSICAL AI. Cream typography on a black background." />
     <title>60base | Action data sourcing &amp; custom collection</title>
-    <!-- The static copy inside #root is for readers without scripts; with scripts on it stays hidden until the app replaces it. -->
+    <!-- The static copy inside #root is for readers without scripts; with scripts on it is not rendered until the app replaces it. -->
     <script>document.documentElement.classList.add('js-boot')</script>
-    <style>.js-boot #root{visibility:hidden}</style>
+    <style>.js-boot #root{display:none}</style>
+    <noscript><style>html [data-reveal]{opacity:1;transform:none}.showreel-card video{background:url(/assets/media/hero-graded.jpg) center/cover}</style></noscript>
   </head>
   <body>
     <div id="root"></div>

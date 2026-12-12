@@ -8,8 +8,8 @@ export const renderPage = language => ({
   head: headTags(language, copy),
   body: renderToString(<App initialLanguage={language} prerender />),
 });
-export const siteFiles = lastModified => ({
+export const siteFiles = () => ({
   'robots.txt': robotsTxt(),
-  'sitemap.xml': sitemapXml(lastModified),
+  'sitemap.xml': sitemapXml(),
   'llms.txt': llmsTxt(copy, samples),
 });

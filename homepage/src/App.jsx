@@ -200,8 +200,9 @@ export function App({ initialLanguage, prerender = false }) {
   function changeLanguage(nextLanguage) {
     const url = new URL(location.href);
     // Each language has its own address: English at the root, Korean under /ko/.
-    if (/^\/(?:ko\/?|index(?:\.(?:ko|en))?\.html)?$/.test(url.pathname)) url.pathname = PATHS[nextLanguage];
-    url.searchParams.delete('lang');
+    // Other addresses (the /homepage/ copy, local previews) keep the ?lang= choice across reloads.
+    if (/^\/(?:ko(?:\/(?:index\.html)?)?|index(?:\.(?:ko|en))?\.html)?$/.test(url.pathname)) { url.pathname = PATHS[nextLanguage]; url.searchParams.delete('lang'); }
+    else url.searchParams.set('lang', nextLanguage);
     history.replaceState(history.state, '', url);
     setLanguage(nextLanguage);
   }
@@ -229,7 +230,7 @@ export function App({ initialLanguage, prerender = false }) {
             <div className="hero-headline"><h1 id="hero-title">{t.hero.map((line) => <span className="headline-line" key={line}><span className="headline-inner">{line}</span></span>)}</h1></div>
           </div>
             <div className="showreel-card">
-              <video poster="/assets/media/hero-graded.jpg" autoPlay muted loop playsInline preload="metadata" aria-label={language === 'en' ? 'First-person vegetable preparation footage' : '1인칭 채소 손질 영상'}><source src="/assets/media/hero-mobile.mp4" media="(max-width:600px)" type="video/mp4" /><source src="/assets/media/hero-graded.mp4" type="video/mp4" /></video>
+              <video poster={prerender ? undefined : '/assets/media/hero-graded.jpg'} autoPlay={!prerender} muted loop playsInline preload={prerender ? 'none' : 'metadata'} aria-label={language === 'en' ? 'First-person vegetable preparation footage' : '1인칭 채소 손질 영상'}><source src="/assets/media/hero-mobile.mp4" media="(max-width:600px)" type="video/mp4" /><source src="/assets/media/hero-graded.mp4" type="video/mp4" /></video>
             </div>
         </section>
 
