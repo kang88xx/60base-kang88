@@ -6,9 +6,10 @@ import { SelectedData } from './SelectedData.jsx';
 import { ServiceMotion } from './ServiceMotion.jsx';
 import { useContactForm } from './useContactForm.js';
 import { FixedPromo } from './FixedPromo.jsx';
+import { clientMeta, PATHS } from './seo.js';
 import './faq-refinements.css';
 
-const copy = {
+export const copy = {
   en: {
     nav: ['DATA', 'SERVICES', 'ABOUT'], contact: 'CONTACT', menu: 'Open navigation', closeMenu: 'Close navigation',
     hero: ['HUMAN ACTIONS.', 'DATA FOR PHYSICAL AI.'], heroLabel: '60BASE — PHYSICAL AI / ACTION DATA',
@@ -93,7 +94,7 @@ const copy = {
   },
 };
 
-const samples = [
+export const samples = [
   { id: 'folding-clothes-2', category: 'home', title: ['Folding clothes 2', '빨래 개기 2'], desc: ['Opening, folding and arranging clothes by hand.', '옷을 펼치고 접어 정리하는 손의 움직임.'], tags: ['HOME', 'FIRST-PERSON'] },
   { id: 'dishwashing-10', category: 'kitchen', title: ['Washing dishes 10', '설거지 10'], desc: ['Washing and rinsing dishes at the sink.', '싱크대에서 식기를 씻고 헹구는 동작.'], tags: ['KITCHEN', 'FIRST-PERSON'] },
   { id: 'cleaning-stove', category: 'kitchen', title: ['Wiping a stove', '가스레인지 닦기'], desc: ['Wiping around a stove burner with a cloth.', '천으로 가스레인지 화구 주변을 닦는 동작.'], tags: ['KITCHEN', 'FIRST-PERSON'] },
@@ -127,11 +128,13 @@ function SectionLabel({ children }) { return <div className="section-label"><spa
 function getInitialLanguage() {
   const requested = new URLSearchParams(location.search).get('lang');
   if (requested === 'en' || requested === 'ko') return requested;
+  if (/^\/ko(?:\/|$)/.test(location.pathname)) return 'ko';
   return document.documentElement.lang === 'ko' ? 'ko' : 'en';
 }
 
-export function App() {
-  const [language, setLanguage] = useState(getInitialLanguage);
+// The build renders this component to static HTML once per language (prerender).
+export function App({ initialLanguage, prerender = false }) {
+  const [language, setLanguage] = useState(() => initialLanguage || getInitialLanguage());
   const [compact, setCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoveredStep, setHoveredStep] = useState(null);
@@ -157,25 +160,10 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    const title = language === 'en' ? '60base | Action data sourcing & custom collection' : '60base | 행동 데이터 구매·맞춤 수집';
-    const description = language === 'en'
-      ? '60BASE sources, collects, annotates and reviews first-person action data from Korea for physical AI training.'
-      : '60BASE는 피지컬 AI 학습을 위한 한국의 1인칭 영상 데이터를 수집·가공·검수합니다.';
-    const imageAlt = language === 'en'
-      ? '60BASE — HUMAN ACTIONS. DATA FOR PHYSICAL AI. Large cream lettering on a black background.'
-      : '60BASE — 검은 배경 위 크림색 큰 영문 문구 HUMAN ACTIONS. DATA FOR PHYSICAL AI.';
-    document.title = title;
-    for (const [attribute, key, content] of [
-      ['name', 'description', description],
-      ['property', 'og:title', title],
-      ['property', 'og:description', description],
-      ['property', 'og:locale', language === 'en' ? 'en_US' : 'ko_KR'],
-      ['property', 'og:url', `https://60base.ai/?lang=${language}`],
-      ['property', 'og:image:alt', imageAlt],
-      ['name', 'twitter:title', title],
-      ['name', 'twitter:description', description],
-      ['name', 'twitter:image:alt', imageAlt],
-    ]) {
+    const meta = clientMeta(language);
+    document.title = meta.title;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', meta.canonical);
+    for (const [attribute, key, content] of meta.tags) {
       let meta = document.querySelector(`meta[${attribute}="${key}"]`);
       if (!meta) { meta = document.createElement('meta'); meta.setAttribute(attribute, key); document.head.append(meta); }
       meta.setAttribute('content', content);
@@ -211,8 +199,9 @@ export function App() {
   function onDialogClosed() { dialogVideo.current?.pause(); setFilm(null); filmOpener.current?.focus(); }
   function changeLanguage(nextLanguage) {
     const url = new URL(location.href);
-    if (/^\/index(?:\.(?:ko|en))?\.html$/.test(url.pathname)) url.pathname = '/';
-    url.searchParams.set('lang', nextLanguage);
+    // Each language has its own address: English at the root, Korean under /ko/.
+    if (/^\/(?:ko\/?|index(?:\.(?:ko|en))?\.html)?$/.test(url.pathname)) url.pathname = PATHS[nextLanguage];
+    url.searchParams.delete('lang');
     history.replaceState(history.state, '', url);
     setLanguage(nextLanguage);
   }
@@ -249,7 +238,7 @@ export function App() {
           <div className="about-content" data-reveal><h2 id="about-title"><Multiline text={t.aboutTitle} /></h2><div className="about-bottom"><p>{t.aboutCopy}</p><div className="about-links"><a className="text-link" href="https://huggingface.co/60base" target="_blank" rel="noreferrer"><span className="about-huggingface-label"><img className="about-huggingface-logo" src="/assets/brand/huggingface-logo.svg" alt="" aria-hidden="true" width="20" height="20" />HUGGING FACE</span><Arrow diagonal /></a><button className="text-link" type="button" disabled>{t.profile}<Arrow diagonal /></button></div></div></div>
         </section>
 
-        <SelectedData t={t} samples={samples} localeIndex={localeIndex} onOpenFilm={openFilm} filmOpen={Boolean(film)} />
+        <SelectedData t={t} samples={samples} localeIndex={localeIndex} onOpenFilm={openFilm} filmOpen={Boolean(film)} initialExpanded={prerender} />
 
         <section className="section-services section-pad" id="services" aria-labelledby="services-title">
           <SectionLabel>{t.servicesLabel}</SectionLabel>

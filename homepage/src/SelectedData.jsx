@@ -52,8 +52,9 @@ function SampleThumbnail({ sample, title, watch, onOpenFilm, filmOpen }) {
   </button>;
 }
 
-export function SelectedData({ t, samples, localeIndex, onOpenFilm, filmOpen = false }) {
-  const [expanded, setExpanded] = useState(false);
+// The static HTML lists every sample; in the browser the catalog opens collapsed.
+export function SelectedData({ t, samples, localeIndex, onOpenFilm, filmOpen = false, initialExpanded = false }) {
+  const [expanded, setExpanded] = useState(initialExpanded);
   const catalogSamples = expanded ? samples : samples.slice(0, 4);
   const localized = value => Array.isArray(value) ? value[localeIndex] : value;
 

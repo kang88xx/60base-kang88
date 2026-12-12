@@ -27,4 +27,4 @@
     return {element:root,next,pause(value=true){paused=value;schedule()},replay(){animation?.cancel();index=0;root.dataset.slide='0';if(track)track.style.transform='translateY(0)';schedule()},destroy(){destroyed=true;clearTimeout(timer);animation?.cancel();observer.disconnect();mq.removeEventListener('change',sync);global.removeEventListener('opal:motion-change',sync);document.removeEventListener('visibilitychange',sync);root.remove()}};
   }
   global.OpalPromo={mount};
-})(window);
+})(globalThis);
