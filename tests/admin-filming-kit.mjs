@@ -321,6 +321,8 @@ try {
   service.store.run('DELETE FROM sessions WHERE userId=?', 'kit-admin');
   await d.locator('textarea[name=adminNote]').fill('세션 만료 후 저장'); await d.locator('[data-kit-note] button[type=submit]').click();
   await page.locator('.admin-login').waitFor(); assert.equal(await page.locator('dialog[open]').count(), 0);
+  // Signed out, the login panel has no heading: only the instruction and the login button.
+  assert.equal(await page.locator('.admin-login h1').count(), 0); assert.doesNotMatch(await page.locator('#admin-main').textContent(), /운영 관리/);
   assert.equal(await page.locator('#admin-main').textContent().then(text => personal.some(value => text.includes(value))), false);
   checks.push('An expired session closes the dialog and returns to the console login.');
 
