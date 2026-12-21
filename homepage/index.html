@@ -28,6 +28,9 @@
     <!-- The static copy inside #root is for readers without scripts; with scripts on it is not rendered until the app replaces it. -->
     <script>document.documentElement.classList.add('js-boot')</script>
     <style>.js-boot #root{display:none}</style>
+    <!-- Vercel Web Analytics: cookieless page-view counts for / and /ko/. Served by Vercel at this path once the project setting is on. -->
+    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+    <script defer src="/_vercel/insights/script.js"></script>
     <noscript><style>html [data-reveal]{opacity:1;transform:none}.showreel-card video{background:url(/assets/media/hero-graded.jpg) center/cover}</style></noscript>
   </head>
   <body>
